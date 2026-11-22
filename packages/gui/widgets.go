@@ -578,7 +578,7 @@ func handleText(text string, area, mask Area, inter, opt internal.GUIText, enabl
 	obj.Details = graphics.Detail(internal.DefaultDetails)
 	obj.X, obj.Y, obj.Width, obj.Height, obj.Roundness = area.X, area.Y, area.Width, area.Height, 0
 	obj.Details.TextIsInput, obj.ImageId, obj.Details.Tint, obj.Mask = isInputbox, 0, palette.White, mask
-	obj.TextFontId, obj.Text, obj.Details.TextWordWrap = assets.FontId(fontId), text, false
+	obj.TextFontId, obj.Text, obj.Details.TextWordWrap = assets.FontId(fontId), text, true
 	obj.Details.TextColor, obj.Details.TextWeight = col.TagHex(color), wgt
 	obj.Details.TextAlignX = txt.ToNumber[float32](txt.SplitAtIndex(align, " ", 0))
 	obj.Details.TextAlignY = txt.ToNumber[float32](txt.SplitAtIndex(align, " ", 1))
