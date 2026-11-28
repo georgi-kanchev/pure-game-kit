@@ -28,16 +28,16 @@ type Object struct {
 
 	// Tags for embeded details:
 	//
-	//	Underline:     ✅ // toggle
-	//	Crossout:      ❎ // toggle
-	//	Word Wrap:	   🔡🔤
-	//	Weight:        ⏬🔽🔁🔼⏫
-	//	Size:          🔇🔈🔉🔊📢
-	//	Color:         ⬜⬛🟥🟧🟨🟩🟦🟪🟫
-	//	Outline Color: ⚪⚫🔴🟠🟡🟢🔵🟣🟤
-	//	Darken:        🌔🌓🌒🌑 // 20%, 40%, 60%, 80% - use before any color to darken it
-	//	Brighten:      🌘🌗🌖🌕 // 20%, 40%, 60%, 80% - use before any color to brighten it
-	//	Align:         ↖⬆↗ ⬅🔛➡ ↙⬇↘
+	//	Underline: ✅ // toggle
+	//	Crossout:  ❎ // toggle
+	//	Word Wrap: 🔡🔤
+	//	Weight:    ⏬🔽🔁🔼⏫
+	//	Size:      🔇🔈🔉🔊📢
+	//	Color:     ⬜🩶⬛🟫🟥🟧🟨🟩🩵🟦🟪🩷
+	//	Outline:   🔳 // use before every color to change the outline
+	//	Darken:    🌔🌓🌒🌑 // 20%, 40%, 60%, 80% - use before any color to darken it
+	//	Brighten:  🌘🌗🌖🌕 // 20%, 40%, 60%, 80% - use before any color to brighten it
+	//	Align:     ↖⬆↗ ⬅🔛➡ ↙⬇↘
 	Text       string
 	TextFontId assets.FontId
 
@@ -255,6 +255,13 @@ func (o *Object) TilemapPaths() []float32 {
 
 // private ========================================================
 
+var colors = map[rune]uint{'⬜': palette.White, '🩶': palette.Gray, '⬛': palette.Black, '🟫': palette.Brown,
+	'🟥': palette.Red, '🟧': palette.Orange, '🟨': palette.Yellow, '🟩': palette.Green,
+	'🩵': palette.Cyan, '🟦': palette.Blue, '🟪': palette.Violet, '🩷': palette.Pink}
+var shades = map[rune]float32{'🌔': -0.2, '🌓': -0.4, '🌒': -0.6, '🌑': -0.8, '🌘': 0.2, '🌗': 0.4, '🌖': 0.6, '🌕': 0.8}
+var weights = map[rune]float32{'⏬': -0.8, '🔽': -0.4, '🔁': 0, '🔼': 0.4, '⏫': 0.8}
+var sizes = map[rune]float32{'🔇': 0.5, '🔈': 0.75, '🔉': 1.0, '🔊': 1.25, '📢': 1.5}
+
 func (o *Object) measureLine(fromIndex int, lineHeight float32) (endIndex int, width float32, endLineHeight float32) {
 	if fromIndex >= len(o.Text) {
 		return fromIndex, 0, lineHeight
@@ -317,7 +324,7 @@ func (o *Object) measureLine(fromIndex int, lineHeight float32) (endIndex int, w
 	}
 	return len(o.Text), totalWidth, lineHeight
 }
-func (o *Object) embedDetail(r rune, detail *internal.Details, shadeCol, shadeOutCol *float32, baseLineHeight float32) (success bool) {
+func (o *Object) embedDetail(r rune, detail *internal.Details, outlineNext *bool, shade *float32, baseLineHeight float32) (success bool) {
 	switch r {
 	case '✅':
 		detail.TextUnderline = !detail.TextUnderline
@@ -330,6 +337,9 @@ func (o *Object) embedDetail(r rune, detail *internal.Details, shadeCol, shadeOu
 		return true
 	case '🔤':
 		detail.TextWordWrap = false
+		return true
+	case '🔳':
+		*outlineNext = true
 		return true
 	case '↖':
 		detail.TextAlignX, detail.TextAlignY = 0, 0
@@ -361,29 +371,22 @@ func (o *Object) embedDetail(r rune, detail *internal.Details, shadeCol, shadeOu
 	}
 
 	var color = colors[r]
-	var outlineColor = outlineColors[r]
 	var weight, hasWeights = weights[r]
 	var size = sizes[r]
 	var sh, hasShade = shades[r]
 	if color != 0 {
-		if *shadeCol < 0 {
-			color = col.Darken(color, number.Absolute(*shadeCol))
+		if *shade < 0 {
+			color = col.Darken(color, number.Absolute(*shade))
 		} else {
-			color = col.Brighten(color, *shadeCol)
+			color = col.Brighten(color, *shade)
 		}
-		*shadeCol = 0    // reset shade
-		*shadeOutCol = 0 // reset shade
-		detail.TextColor = color
-		return true
-	} else if outlineColor != 0 {
-		if *shadeOutCol < 0 {
-			outlineColor = col.Darken(outlineColor, number.Absolute(*shadeOutCol))
+		*shade = 0 // reset shade
+		if *outlineNext {
+			detail.OutlineColor = color
+			*outlineNext = false // one color only
 		} else {
-			outlineColor = col.Brighten(outlineColor, *shadeOutCol)
+			detail.TextColor = color
 		}
-		*shadeCol = 0    // reset shade
-		*shadeOutCol = 0 // reset shade
-		detail.OutlineColor = outlineColor
 		return true
 	} else if hasWeights {
 		detail.TextWeight = weight
@@ -392,8 +395,7 @@ func (o *Object) embedDetail(r rune, detail *internal.Details, shadeCol, shadeOu
 		detail.TextLineHeight = baseLineHeight * size
 		return true
 	} else if hasShade {
-		*shadeCol = sh
-		*shadeOutCol = sh
+		*shade = sh
 	}
 	return false
 }

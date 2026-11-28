@@ -22,6 +22,7 @@ func (v *View) DrawColor(color uint) {
 	obj.X, obj.Y, obj.Roundness, obj.Angle, obj.Details.Tint, obj.Details.FillColor = v.X, v.Y, 0, v.Angle, palette.White, color
 	obj.TextFontId, obj.Text, obj.Details.TextLineHeight, obj.Details.TextColor, obj.ImageId = 0, "", 0, 0, 0
 	obj.Width, obj.Height = v.Size()
+	obj.Mask = geometry.Area{}
 	v.DrawObject(obj)
 }
 func (v *View) DrawGrid(thickness, spacingX, spacingY float32, color uint) {
@@ -257,13 +258,6 @@ type line struct {
 var filters []string = []string{"point", "bilinear", "trilinear", "anisotropic4x", "anisotropic8x", "anisotropic16x"}
 var lines []line
 var obj = &Object{} // used for primitive drawing
-var colors = map[rune]uint{'⬜': palette.White, '⬛': palette.Black, '🟥': palette.Red, '🟧': palette.Orange,
-	'🟨': palette.Yellow, '🟩': palette.Green, '🟦': palette.Blue, '🟪': palette.Purple, '🟫': palette.Brown}
-var outlineColors = map[rune]uint{'⚪': palette.White, '⚫': palette.Black, '🔴': palette.Red, '🟠': palette.Orange,
-	'🟡': palette.Yellow, '🟢': palette.Green, '🔵': palette.Blue, '🟣': palette.Purple, '🟤': palette.Brown}
-var shades = map[rune]float32{'🌑': -0.8, '🌒': -0.6, '🌓': -0.4, '🌔': -0.2, '🌘': 0.2, '🌗': 0.4, '🌖': 0.6, '🌕': 0.8}
-var weights = map[rune]float32{'⏬': -0.8, '🔽': -0.4, '🔁': 0, '🔼': 0.4, '⏫': 0.8}
-var sizes = map[rune]float32{'🔇': 0.5, '🔈': 0.75, '🔉': 1.0, '🔊': 1.25, '📢': 1.5}
 
 func (v *View) queueText(o *Object, mask internal.Area) {
 	var eff = (*internal.Details)(&o.Details)
@@ -275,7 +269,8 @@ func (v *View) queueText(o *Object, mask internal.Area) {
 	}
 	var atlasTex = internal.Images[fontData.ImageId].Texture
 	var sin, cos = internal.SinCos(o.Angle)
-	var shadeCol, shadeOutCol, contentWidth, contentHeight float32
+	var outlineNext bool
+	var shade, contentWidth, contentHeight float32
 	var w, h, txt = o.Width, o.Height, o.Text
 	if eff.TextIsInput && txt == "" {
 		txt = " " // empty input string should have a cursor position
@@ -309,7 +304,7 @@ func (v *View) queueText(o *Object, mask internal.Area) {
 
 		for _, r := range txt[ln.start:ln.end] {
 			var prevAlignX, prevAlignY = eff.TextAlignX, eff.TextAlignY
-			if !o.Details.TextIsInput && o.embedDetail(r, eff, &shadeCol, &shadeOutCol, baseLineHeight) {
+			if !o.Details.TextIsInput && o.embedDetail(r, eff, &outlineNext, &shade, baseLineHeight) {
 				if eff.TextAlignX != prevAlignX {
 					x = (o.X - w/2) + eff.TextAlignX*(w-ln.width)
 				}

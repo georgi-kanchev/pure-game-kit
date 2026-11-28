@@ -16,7 +16,7 @@ func Texts() {
 	textbox.Details.TextLineHeight = 49
 	textbox.Details.FillColor = palette.DarkGray
 	textbox.Details.OutlineSize = 50
-	textbox.Text = "📢Lorem🪓🔉 ipsum dolor sit amet, 🟪copsectetur🟪 ⬜adipiscing elit. Pellentesque imperdiet dignissim erat. Maecenas accumsan urna elit, ut porttitor⬜ 🌒🟥ipsum🟥 ⬜ultricies et. ✅Nulla vel vulputate nisl.✅ Fusce lectus mauris, 🌗🔵sagittis⚫ ac placerat eu, condimentum et nunc. ❎Cras pulvinar nisl ex.❎ Morbi et🪓 ultricies eros.\n\n📢Cras aliquet efficitur🔉\n\nscelerisque. 🔇Suspendisse molestie🔉 finibus arcu, sed 🔼sagittis🔁 metus molestie a. 🔽Phasellus🔁 at fermentum massa, eget bibendum eros. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi ac lacus id enim dictum sodales at maximus tellus."
+	textbox.Text = "📢Lorem🪓🔉 ipsum dolor sit amet, 🟪copsectetur🟪 ⬜adipiscing elit. Pellentesque imperdiet dignissim erat. Maecenas accumsan urna elit, ut porttitor⬜ 🌒🟥ipsum🟥 ⬜ultricies et. ✅Nulla vel vulputate nisl.✅ Fusce lectus mauris, 🌗🔳🟦sagittis🔳⬛ ac placerat eu, condimentum et nunc. ❎Cras pulvinar nisl ex.❎ Morbi et🪓 ultricies eros.\n\n📢Cras aliquet efficitur🔉\n\nscelerisque. 🔇Suspendisse molestie🔉 finibus arcu, sed 🔼sagittis🔁 metus molestie a. 🔽Phasellus🔁 at fermentum massa, eget bibendum eros. Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi ac lacus id enim dictum sodales at maximus tellus."
 	textbox.Roundness = 0.2
 	textbox.Angle = 5
 
