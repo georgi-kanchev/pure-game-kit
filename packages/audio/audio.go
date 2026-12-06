@@ -3,6 +3,7 @@ package audio
 import (
 	"pure-game-kit/packages/assets"
 	"pure-game-kit/packages/internal"
+	"pure-game-kit/packages/utility/number"
 	"pure-game-kit/packages/utility/random"
 	"slices"
 
@@ -12,6 +13,9 @@ import (
 type Audio struct {
 	AssetId                         assets.AudioId
 	Volume, Pitch, LeftRightBalance float32
+
+	// May act as a playlist when AssetId is a Variation. If nil or empty, a variation index is picked at random upon Play().
+	VariationIndexesOrder []int
 
 	isPaused  bool
 	currentId assets.AudioId // AssetId may be a Variation, this is the raw assetId that is currently playing (or being paused)
@@ -30,40 +34,37 @@ func New(assetId assets.AudioId) Audio {
 func (a *Audio) Play() {
 	a.lastPlayFrame = internal.Frame
 
-	if a.currentId != 0 && a.isPaused {
-		var sounds, hasSound = internal.Sounds[int16(a.currentId)]
-		var music, hasMusic = internal.Music[int16(a.currentId)]
-
-		a.isPaused = false
-		a.ApplyProperties()
-
-		if hasSound {
-			for _, s := range sounds {
-				rl.ResumeSound(s)
-			}
-		} else if hasMusic {
-			rl.ResumeMusicStream(music)
-		}
-		return
-	}
-
 	var variations, isVariation = internal.AudioVariations[int16(a.AssetId)]
 	var assetId = int16(a.AssetId)
 	if isVariation {
-		assetId = random.Pick(variations...)
+		if len(a.VariationIndexesOrder) == 0 {
+			assetId = random.Pick(variations...)
+		} else {
+			assetId = variations[number.Wrap(a.VariationIndexesOrder[0], 0, len(variations))]
+		}
 	}
-	a.isPaused = false
 	a.currentId = assets.AudioId(assetId)
 
-	var _, hasSound = internal.Sounds[assetId]
-	var music, hasMusic = internal.Music[assetId]
-	a.ApplyProperties()
+	a.play(assetId)
+}
+func (a *Audio) Stop() {
+	if a.currentId == 0 && !a.IsPlaying() {
+		return
+	}
+	a.isPaused = false
+	a.lastPlayFrame = internal.Frame
+
+	var sounds, hasSound = internal.Sounds[int16(a.currentId)]
+	var music, hasMusic = internal.Music[int16(a.currentId)]
 	if hasSound {
-		rl.PlaySound(internal.GetSound(assetId, true))
+		for _, s := range sounds {
+			rl.StopSound(s)
+		}
 	} else if hasMusic {
-		rl.PlayMusicStream(music)
+		rl.StopMusicStream(music)
 	}
 }
+
 func (a *Audio) Pause() {
 	if a.isPaused || !a.IsPlaying() {
 		return
@@ -81,21 +82,22 @@ func (a *Audio) Pause() {
 		rl.PauseMusicStream(music)
 	}
 }
-func (a *Audio) Stop() {
-	if a.currentId == 0 && !a.IsPlaying() {
+func (a *Audio) Resume() {
+	if a.currentId == 0 || !a.isPaused {
 		return
 	}
-	a.isPaused = false
-	a.lastPlayFrame = internal.Frame
-
 	var sounds, hasSound = internal.Sounds[int16(a.currentId)]
 	var music, hasMusic = internal.Music[int16(a.currentId)]
+
+	a.isPaused = false
+	a.ApplyProperties()
+
 	if hasSound {
 		for _, s := range sounds {
-			rl.StopSound(s)
+			rl.ResumeSound(s)
 		}
 	} else if hasMusic {
-		rl.StopMusicStream(music)
+		rl.ResumeMusicStream(music)
 	}
 }
 
@@ -157,5 +159,16 @@ func (a *Audio) applyProperties(assetId int16) {
 		rl.SetMusicVolume(music, a.Volume*VolumeMusic*Volume)
 		rl.SetMusicPitch(music, a.Pitch)
 		rl.SetMusicPan(music, 1-a.LeftRightBalance)
+	}
+}
+func (a *Audio) play(assetId int16) {
+	a.isPaused = false
+	var _, hasSound = internal.Sounds[assetId]
+	var music, hasMusic = internal.Music[assetId]
+	a.ApplyProperties()
+	if hasSound {
+		rl.PlaySound(internal.GetSound(assetId, true))
+	} else if hasMusic {
+		rl.PlayMusicStream(music)
 	}
 }
