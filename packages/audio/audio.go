@@ -20,7 +20,8 @@ type Audio struct {
 	isPaused  bool
 	currentId assets.AudioId // AssetId may be a Variation, this is the raw assetId that is currently playing (or being paused)
 
-	lastPlayFrame uint64 // 2-frame buffer for IsJustFinished()
+	lastPlayFrame  uint64 // 2-frame buffer for IsJustFinished()
+	variationIndex int
 }
 
 var Volume, VolumeMusic, VolumeSounds float32 = 1, 1, 1
@@ -33,6 +34,7 @@ func New(assetId assets.AudioId) Audio {
 
 func (a *Audio) Play() {
 	a.lastPlayFrame = internal.Frame
+	a.variationIndex++
 
 	var variations, isVariation = internal.AudioVariations[int16(a.AssetId)]
 	var assetId = int16(a.AssetId)
@@ -40,7 +42,7 @@ func (a *Audio) Play() {
 		if len(a.VariationIndexesOrder) == 0 {
 			assetId = random.Pick(variations...)
 		} else {
-			assetId = variations[number.Wrap(a.VariationIndexesOrder[0], 0, len(variations))]
+			assetId = variations[number.Wrap(a.variationIndex, 0, len(variations))]
 		}
 	}
 	a.currentId = assets.AudioId(assetId)
